@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobPilot — review queue</title>
+<style>
+  :root {
+    --bg: #fbfbfa; --panel: #ffffff; --ink: #1a1c20; --muted: #6b7280;
+    --line: #e3e5e9; --accent: #2f6f4f; --warn: #a4571a; --bad: #a03030;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#15171a; --panel:#1d2024; --ink:#e8eaed; --muted:#9aa1ab;
+            --line:#2c3036; --accent:#63b98b; --warn:#d59a4e; --bad:#e07b7b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system,
+         BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  header { padding:20px 24px 0; }
+  h1 { font-size:20px; margin:0 0 4px; letter-spacing:-.2px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:16px; }
+  nav { display:flex; gap:4px; flex-wrap:wrap; padding:0 24px; border-bottom:1px solid var(--line); }
+  nav a { padding:8px 12px; text-decoration:none; color:var(--muted); font-size:13.5px;
+          border-bottom:2px solid transparent; }
+  nav a.on { color:var(--ink); border-bottom-color:var(--accent); font-weight:600; }
+  nav a .n { color:var(--muted); font-variant-numeric:tabular-nums; }
+  main { padding:20px 24px 60px; max-width:1180px; }
+  .toolbar { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+  button { font:inherit; font-size:13px; padding:6px 12px; border-radius:7px;
+           border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--muted); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px;
+          padding:14px 16px; margin-bottom:10px; }
+  .top { display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; }
+  .score { font-weight:700; font-variant-numeric:tabular-nums; min-width:38px; }
+  .s-hi { color:var(--accent); } .s-mid { color:var(--warn); } .s-lo { color:var(--muted); }
+  .title { font-weight:600; }
+  .title a { color:inherit; text-decoration:none; border-bottom:1px solid var(--line); }
+  .co { color:var(--muted); }
+  .meta { color:var(--muted); font-size:12.5px; margin-top:4px; }
+  .tag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:20px;
+         border:1px solid var(--line); color:var(--muted); margin-right:5px; }
+  .summary { margin:8px 0 0; font-size:13.5px; }
+  ul.pts { margin:6px 0 0; padding-left:18px; font-size:13px; color:var(--muted); }
+  .bad { color:var(--bad); }
+  .actions { display:flex; gap:6px; margin-top:12px; align-items:center; flex-wrap:wrap; }
+  form { display:inline; }
+  .empty { color:var(--muted); padding:40px 0; text-align:center; }
+  aside { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px;
+          margin-top:28px; }
+  aside .card { font-size:12.5px; color:var(--muted); }
+  aside h3 { font-size:12px; text-transform:uppercase; letter-spacing:.5px;
+             color:var(--muted); margin:0 0 8px; }
+  code { font-size:12px; background:var(--bg); padding:1px 4px; border-radius:4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>JobPilot</h1>
+  <div class="sub">
+    Auto-apply above {{ settings.auto_apply_threshold }} · review above {{ settings.review_threshold }}
+    · daily cap {{ settings.max_applications_per_day }}
+  </div>
+</header>
+
+<nav>
+  {% for key, label in [('queued','Needs review'),('approved','Approved'),('applied','Applied'),
+                        ('failed','Failed'),('skipped','Skipped')] %}
+    <a href="/?status={{ key }}" class="{{ 'on' if status == key }}">
+      {{ label }} <span class="n">{{ counts.get(key, 0) }}</span>
+    </a>
+  {% endfor %}
+</nav>
+
+<main>
+  <div class="toolbar">
+    {% for stage, label in [('discover','Discover now'),('score','Score now'),
+                            ('apply','Apply now'),('refresh','Refresh profiles')] %}
+      <form method="post" action="/run/{{ stage }}"><button>{{ label }}</button></form>
+    {% endfor %}
+  </div>
+
+  {% if not rows %}
+    <p class="empty">Nothing here.</p>
+  {% endif %}
+
+  {% for job, score, application in rows %}
+  <div class="card">
+    <div class="top">
+      {% set s = score.final_score if score else 0 %}
+      <span class="score {{ 's-hi' if s >= settings.auto_apply_threshold
+                          else ('s-mid' if s >= settings.review_threshold else 's-lo') }}">{{ s }}</span>
+      <span class="title"><a href="{{ job.url }}" target="_blank" rel="noopener">{{ job.title }}</a></span>
+      <span class="co">{{ job.company }}</span>
+    </div>
+
+    <div class="meta">
+      <span class="tag">{{ job.source }}</span>
+      {% if job.remote %}<span class="tag">remote</span>{% endif %}
+      {% if job.location %}<span class="tag">{{ job.location }}</span>{% endif %}
+      {% if score and score.verdict %}<span class="tag">{{ score.verdict }}</span>{% endif %}
+      {% if application %}<span class="tag">{{ application.applier }} · {{ application.status }}</span>{% endif %}
+      found {{ job.discovered_at.strftime('%d %b %H:%M') }}
+    </div>
+
+    {% if score and score.summary %}<p class="summary">{{ score.summary }}</p>{% endif %}
+
+    {% if score and score.dealbreakers %}
+      <ul class="pts">{% for d in score.dealbreakers %}<li class="bad">{{ d }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if score and score.gaps %}
+      <ul class="pts"><li>Gaps: {{ score.gaps | join(', ') }}</li></ul>
+    {% endif %}
+    {% if application and application.error %}
+      <ul class="pts"><li class="bad">{{ application.error }}</li></ul>
+    {% endif %}
+
+    <div class="actions">
+      {% if job.status.value in ('queued', 'failed') %}
+        <form method="post" action="/job/{{ job.id }}/approve">
+          <input type="hidden" name="prepare" value="1">
+          <button class="primary">Approve &amp; prepare</button>
+        </form>
+        <form method="post" action="/job/{{ job.id }}/skip"><button>Skip</button></form>
+      {% endif %}
+      {% if not application %}
+        <form method="post" action="/job/{{ job.id }}/prepare"><button>Tailor docs</button></form>
+      {% endif %}
+      {% if application and application.resume_path %}
+        <a href="/artifact?path={{ application.resume_path | urlencode }}" target="_blank"><button>Résumé</button></a>
+      {% endif %}
+      {% if application and application.cover_letter_path %}
+        <a href="/artifact?path={{ application.cover_letter_path | urlencode }}" target="_blank"><button>Cover letter</button></a>
+      {% endif %}
+      {% if application and application.screenshot_path %}
+        <a href="/artifact?path={{ application.screenshot_path | urlencode }}" target="_blank"><button>Screenshot</button></a>
+      {% endif %}
+      <a href="{{ job.apply_url or job.url }}" target="_blank" rel="noopener"><button>Open posting</button></a>
+    </div>
+  </div>
+  {% endfor %}
+
+  <aside>
+    <div class="card">
+      <h3>Recent runs</h3>
+      {% for r in runs %}
+        <div>{{ r.started_at.strftime('%d %b %H:%M') }} · <code>{{ r.task }}</code>
+        {{ '✓' if r.ok else '✗' }} {{ r.stats }}</div>
+      {% else %}<div>No runs yet.</div>{% endfor %}
+    </div>
+    <div class="card">
+      <h3>Profile refreshes</h3>
+      {% for r in refreshes %}
+        <div>{{ r.ran_at.strftime('%d %b %H:%M') }} · <code>{{ r.portal }}</code>
+        {{ '✓' if r.ok else '✗' }} {{ r.detail }}</div>
+      {% else %}<div>No refreshes yet. Enable one in <code>config/sources.yaml</code>.</div>{% endfor %}
+    </div>
+  </aside>
+</main>
+</body>
+</html>

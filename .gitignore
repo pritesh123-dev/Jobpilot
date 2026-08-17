@@ -1,0 +1,20 @@
+# Personal data and secrets — never commit. The *.example.* files are the
+# templates users copy these from, so they must stay tracked.
+.env
+data/
+config/profile.yaml
+config/sources.yaml
+config/resume.md
+config/resume.pdf
+config/resume.docx
+config/cover_letter.md
+
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/

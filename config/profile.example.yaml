@@ -1,0 +1,97 @@
+# Copy to config/profile.yaml and fill in. This file never leaves your machine
+# except as prompt content sent to the Anthropic API for scoring/tailoring.
+
+identity:
+  full_name: "Your Name"
+  email: "you@example.com"
+  phone: "+91 90000 00000"
+  location: "Bengaluru, India"
+  linkedin: "https://www.linkedin.com/in/your-handle"
+  github: "https://github.com/your-handle"
+  portfolio: ""
+
+headline: "Backend engineer — Python, distributed systems, payments infrastructure"
+
+summary: >
+  Seven years building and operating backend services at scale. Most recently
+  led the payments platform team, taking settlement latency from minutes to
+  under two seconds. Comfortable owning a service end to end: design, build,
+  on-call, and the boring migration work in between.
+
+preferences:
+  titles:
+    - "backend engineer"
+    - "senior software engineer"
+    - "platform engineer"
+    - "staff engineer"
+  exclude_titles:
+    - "intern"
+    - "sales"
+    - "support engineer"
+    - "manual testing"
+  locations:
+    - "Bengaluru"
+    - "Bangalore"
+    - "Remote"
+    - "India"
+  remote_only: false
+  min_salary: 3500000          # annual, in salary_currency
+  salary_currency: "INR"
+  seniority: ["senior", "staff", "lead"]
+  exclude_companies: []
+  require_visa_sponsorship: false
+  notice_period_days: 60
+
+skills:
+  must_have:
+    - python
+    - postgresql
+    - docker
+    - kubernetes
+    - aws
+  nice_to_have:
+    - go
+    - kafka
+    - terraform
+    - grpc
+    - redis
+  avoid:
+    - php
+    - wordpress
+    - "manual qa"
+
+documents:
+  base_resume_md: "config/resume.md"     # the source of truth for tailoring
+  base_resume_pdf: "config/resume.pdf"   # used for portal profile refreshes
+
+# Canonical answers to the questions every ATS asks. The model uses these
+# verbatim rather than inventing anything.
+screening:
+  work_authorization: "Indian citizen, authorised to work in India"
+  require_sponsorship: "No"
+  years_of_experience: "7"
+  current_ctc: "38,00,000 INR"
+  expected_ctc: "50,00,000 INR"
+  notice_period: "60 days, negotiable to 45"
+  willing_to_relocate: "Yes, for the right role"
+  gender: "Prefer not to say"
+  ethnicity: "Prefer not to say"
+  veteran_status: "Prefer not to say"
+  disability_status: "Prefer not to say"
+  extra:
+    "How did you hear about us?": "Company careers page"
+    "Are you willing to work from office?": "Hybrid preferred"
+
+experience:
+  - company: "Blitz"
+    title: "Senior Backend Engineer"
+    start: "2022-03"
+    end: "present"
+    highlights:
+      - "Led the payments platform team (4 engineers)"
+      - "Cut settlement latency from 4 min to 1.8 s"
+
+education:
+  - institution: "NIT Trichy"
+    degree: "B.Tech, Computer Science"
+    year: "2018"

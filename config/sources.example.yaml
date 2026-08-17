@@ -1,0 +1,99 @@
+# Copy to config/sources.yaml.
+#
+# Each entry picks an adapter (`type`) and its parameters. Run
+# `jobpilot adapters` to see every registered adapter and its defaults.
+#
+# mode:
+#   auto      — may submit without asking, if the score clears
+#               JOBPILOT_AUTO_APPLY_THRESHOLD
+#   assisted  — always lands in the review queue; forms get filled, you submit
+#   manual    — documents prepared, nothing automated
+#
+# Company ATS boards (greenhouse/lever/ashby/…) expose public JSON endpoints and
+# are safe to poll. LinkedIn and Naukri are scraped through a logged-in browser,
+# which their terms prohibit — those ship disabled and in assisted mode.
+
+sources:
+  # ---- company ATS boards: fully automatable -----------------------------
+  - type: greenhouse
+    name: stripe
+    params: {board: stripe, company: Stripe}
+
+  - type: greenhouse
+    name: airbnb
+    params: {board: airbnb, company: Airbnb}
+
+  - type: lever
+    name: spotify
+    params: {site: spotify, company: Spotify}
+
+  - type: ashby
+    name: linear
+    params: {board: linear, company: Linear}
+
+  - type: workable
+    name: example
+    enabled: false
+    params: {account: your-workable-account, company: Example}
+
+  - type: recruitee
+    name: example
+    enabled: false
+    params: {subdomain: your-subdomain, company: Example}
+
+  - type: smartrecruiters
+    name: bosch
+    enabled: false
+    params: {company_id: BoschGroup, company: Bosch, fetch_detail: true, max_pages: 2}
+
+  # Workday needs an account per tenant, so it never auto-submits.
+  - type: workday
+    name: example
+    enabled: false
+    params:
+      host: example.wd1.myworkdayjobs.com
+      tenant: example
+      site: External
+      company: Example
+      search_text: "software engineer"
+
+  # ---- aggregators -------------------------------------------------------
+  - type: remotive
+    name: remote-backend
+    params: {search: "python backend", limit: 100}
+
+  # ---- job portals: assisted only ---------------------------------------
+  # ⚠️ Automating these violates their terms of use and can get the account
+  #    restricted. Enable knowingly.
+  - type: linkedin
+    enabled: false
+    mode: assisted
+    params:
+      keywords: ["backend engineer", "platform engineer"]
+      location: "India"
+      time_posted: "r86400"      # last 24 hours
+      easy_apply_only: true
+      max_pages: 2
+
+  - type: naukri
+    enabled: false
+    mode: assisted
+    params:
+      keywords: ["python developer", "backend engineer"]
+      location: "bangalore"
+      experience: 7
+      max_pages: 2
+
+# Daily "keep my profile fresh" tasks. Recruiter search on these portals ranks
+# partly on last-updated, so one touch a day is worth it.
+refreshers:
+  - type: naukri
+    enabled: false
+    params:
+      method: resume            # resume | headline
+      resume_path: "config/resume.pdf"
+
+  - type: linkedin
+    enabled: false
+    params:
+      reassert_open_to_work: true
